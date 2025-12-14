@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>李蕎安的懷舊遊戲室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        body {
+            /* 強制使用最粗的字體 */
+            font-family: 'Noto Serif TC', serif;
+            font-weight: 700;
+            /* 背景改成淺綠色 (懷舊綠) */
+            background-color: #e1f0d8;
+            background-image: 
+                linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #2c1a0a; 
+        }
+        
+        /* 懷舊紙張質感 - 稍微偏綠一點的紙張 */
+        .paper-texture {
+            background-color: #f7fcf5;
+            box-shadow: 
+                0 1px 1px rgba(0,0,0,0.15), 
+                0 10px 0 -5px #dae8d0, 
+                0 10px 1px -4px rgba(0,0,0,0.15), 
+                0 20px 0 -10px #dae8d0, 
+                0 20px 1px -9px rgba(0,0,0,0.15);
+            border: 2px solid #aec2a0; /* 綠色調邊框 */
+            position: relative;
+        }
+
+        .paper-texture::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+            opacity: 0.5;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 復古邊框 */
+        .retro-border {
+            border: 6px double #5d6e50; /* 深綠色邊框 */
+            padding: 6px;
+        }
+
+        /* 連結卡片特效 */
+        .game-card {
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 1;
+            border: 3px solid #5d6e50;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 6px 6px 0px #5d6e50;
+            background-color: #ffffff;
+        }
+
+        .stamp {
+            border: 4px solid #c0392b; 
+            color: #c0392b;
+            font-weight: 900; 
+            text-transform: uppercase;
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            transform: rotate(-3deg);
+            border-radius: 8px;
+            opacity: 0.9;
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1.5rem;
+            letter-spacing: 0.1em;
+        }
+
+        /* 音樂播放器樣式 */
+        .music-player {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 320px;
+            z-index: 50;
+            border: 3px solid #5d6e50;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .music-header {
+            background-color: #5d6e50;
+            color: #fff;
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            items-center;
+            font-size: 1.2rem; /* 標題大一點 */
+        }
+
+        .music-header:hover {
+            background-color: #4a5840;
+        }
+
+        .video-container {
+            transition: max-height 0.3s ease;
+            max-height: 200px; /* 影片高度 */
+        }
+
+        /* 縮小狀態 */
+        .music-player.minimized .video-container {
+            max-height: 0;
+        }
+        
+        .music-player.minimized {
+            width: 200px;
+        }
+
+        @media (max-width: 600px) {
+            .music-player {
+                width: 100%;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                border-radius: 12px 12px 0 0;
+                border-bottom: none;
+                border-left: none;
+                border-right: none;
+            }
+            .music-player.minimized {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 pb-24 md:pb-4"> <!-- 增加底部內距避免被播放器擋住 -->
+
+    <!-- 主要容器：加寬到 max-w-2xl 以容納大字體 -->
+    <div class="paper-texture w-full max-w-2xl p-6 md:p-10 rounded-lg relative">
+        
+        <!-- 裝飾角落：加粗，改為深綠色 -->
+        <div class="absolute top-5 left-5 w-6 h-6 border-t-4 border-l-4 border-[#5d6e50] opacity-60"></div>
+        <div class="absolute top-5 right-5 w-6 h-6 border-t-4 border-r-4 border-[#5d6e50] opacity-60"></div>
+        <div class="absolute bottom-5 left-5 w-6 h-6 border-b-4 border-l-4 border-[#5d6e50] opacity-60"></div>
+        <div class="absolute bottom-5 right-5 w-6 h-6 border-b-4 border-r-4 border-[#5d6e50] opacity-60"></div>
+
+        <!-- 標題區域 -->
+        <header class="text-center mb-12 relative z-10">
+            <div class="inline-block retro-border mb-6 rounded-full">
+                <div class="bg-[#5d6e50] text-[#f1f8ee] rounded-full w-20 h-20 flex items-center justify-center mx-auto">
+                    <i class="fas fa-gamepad text-4xl"></i>
+                </div>
+            </div>
+            <!-- 加大標題字號與行高 -->
+            <h1 class="text-5xl md:text-6xl font-black mb-4 tracking-wider text-[#3d4a35] leading-tight" style="text-shadow: 2px 2px 0px rgba(255,255,255,0.5);">
+                遊戲收藏室
+            </h1>
+            <p class="text-[#4a5840] font-bold text-2xl mt-4 border-b-2 border-[#5d6e50]/40 inline-block pb-2">
+                精選懷舊與趣味小遊戲
+            </p>
+        </header>
+
+        <!-- 連結列表 -->
+        <div class="space-y-8 relative z-10">
+
+            <!-- 連結 1 -->
+            <a href="https://mattsue.my.canva.site/dobble" target="_blank" class="block group">
+                <div class="game-card bg-[#fdfbf7] p-6 rounded-xl flex items-center gap-6">
+                    <!-- 圖示加大 -->
+                    <div class="w-20 h-20 shrink-0 bg-[#e8f3e0] rounded-full flex items-center justify-center border-2 border-[#5d6e50] text-[#5d6e50] group-hover:bg-[#5d6e50] group-hover:text-[#e8f3e0] transition-colors">
+                        <i class="fas fa-shapes text-4xl"></i>
+                    </div>
+                    <div class="flex-1 min-w-0"> <!-- min-w-0 確保文字正確換行 -->
+                        <h2 class="text-3xl md:text-4xl font-black text-[#2c1a0a] mb-2 truncate">多寶遊戲</h2>
+                        <p class="text-xl md:text-2xl font-bold text-[#4a5840] leading-snug">
+                            考驗眼力的圖形<br class="hidden md:inline">配對挑戰
+                        </p>
+                    </div>
+                    <div class="text-[#5d6e50] opacity-100 pl-2"> <!-- 箭頭常駐顯示 -->
+                        <i class="fas fa-chevron-circle-right text-4xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 連結 2 -->
+            <a href="https://mattsue1003.github.io/lightgame/" target="_blank" class="block group">
+                <div class="game-card bg-[#fdfbf7] p-6 rounded-xl flex items-center gap-6">
+                    <div class="w-20 h-20 shrink-0 bg-[#e8f3e0] rounded-full flex items-center justify-center border-2 border-[#5d6e50] text-[#5d6e50] group-hover:bg-[#5d6e50] group-hover:text-[#e8f3e0] transition-colors">
+                        <i class="fas fa-bolt text-4xl"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-3xl md:text-4xl font-black text-[#2c1a0a] mb-2 truncate">反應力遊戲</h2>
+                        <p class="text-xl md:text-2xl font-bold text-[#4a5840] leading-snug">
+                            挑戰極限速度的<br class="hidden md:inline">點擊測試
+                        </p>
+                    </div>
+                    <div class="text-[#5d6e50] opacity-100 pl-2">
+                        <i class="fas fa-chevron-circle-right text-4xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 連結 3 -->
+            <a href="https://mattsue1003.github.io/arrow/" target="_blank" class="block group">
+                <div class="game-card bg-[#fdfbf7] p-6 rounded-xl flex items-center gap-6">
+                    <div class="w-20 h-20 shrink-0 bg-[#e8f3e0] rounded-full flex items-center justify-center border-2 border-[#5d6e50] text-[#5d6e50] group-hover:bg-[#5d6e50] group-hover:text-[#e8f3e0] transition-colors">
+                        <i class="fas fa-arrow-up text-4xl"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-3xl md:text-4xl font-black text-[#2c1a0a] mb-2 truncate">箭頭遊戲</h2>
+                        <p class="text-xl md:text-2xl font-bold text-[#4a5840] leading-snug">
+                            方向感與手速的<br class="hidden md:inline">完美結合
+                        </p>
+                    </div>
+                    <div class="text-[#5d6e50] opacity-100 pl-2">
+                        <i class="fas fa-chevron-circle-right text-4xl"></i>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- 作者與頁腳 -->
+        <footer class="mt-16 text-center relative z-10">
+            <div class="mb-8">
+                <span class="stamp">作者：李蕎安</span>
+            </div>
+            <p class="text-lg md:text-xl text-[#4a5840] font-bold leading-relaxed">
+                © 2024 李蕎安的遊戲製作室<br>
+                All Rights Reserved.
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- 懸浮音樂播放器 -->
+    <div id="musicPlayer" class="music-player">
+        <div class="music-header" onclick="togglePlayer()">
+            <span class="flex items-center gap-2">
+                <i class="fas fa-music"></i> 
+                <span id="playerTitle">背景音樂</span>
+            </span>
+            <i id="toggleIcon" class="fas fa-chevron-down"></i>
+        </div>
+        <div class="video-container bg-black">
+            <!-- YouTube Embed -->
+            <iframe width="100%" height="180" 
+                src="https://www.youtube.com/embed/xiA6qe5S2wU?list=PLtHF0AQT8qZ-Uj_nCN6GHhHlgCson89Hp&playsinline=1" 
+                title="YouTube video player" 
+                frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+
+    <script>
+        function togglePlayer() {
+            const player = document.getElementById('musicPlayer');
+            const icon = document.getElementById('toggleIcon');
+            const title = document.getElementById('playerTitle');
+            
+            player.classList.toggle('minimized');
+            
+            if (player.classList.contains('minimized')) {
+                icon.classList.remove('fa-chevron-down');
+                icon.classList.add('fa-chevron-up');
+                title.textContent = "展開音樂";
+            } else {
+                icon.classList.remove('fa-chevron-up');
+                icon.classList.add('fa-chevron-down');
+                title.textContent = "背景音樂";
+            }
+        }
+    </script>
+
+</body>
+</html>
